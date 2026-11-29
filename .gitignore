@@ -1,0 +1,49 @@
+# Compilação e ambientes locais
+/target/
+/.palco-mac/
+/.palco-mac-worker.lock
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.DS_Store
+._*
+
+# Credenciais e configuração privada
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+/kiosk.conf
+/.aws/
+/.codex/
+/.agents/
+
+# Dados, catálogos e histórico operacional locais
+/PROGRESSO.md
+/mycatalog.*
+/br-mycatalog.json
+/catalog.json
+/palco-br-stems-jobs.txt
+*.log
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*
+*.mp4
+*.mkv
+*.webm
+*.mp3
+*.wav
+*.flac
+*.lrc
+*.lyricsfile.yaml
+*.pitch-v2
+*.part
+/downloads/
+/musicas/
+/Palco-Library/
+
+# Provisionamento específico de um gabinete; não é parte da distribuição
+/scripts/palco-sotinho-mount.sh

@@ -1,0 +1,28 @@
+[package]
+name = "karaoke"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.88"
+description = "Karaokê nativo para gabinetes Linux, com biblioteca local e interface arcade"
+license = "GPL-3.0-only"
+readme = "README.md"
+publish = false
+
+[dependencies]
+slint = { version = "=1.13.1", default-features = false, features = ["std", "compat-1-2", "backend-winit", "renderer-femtovg", "renderer-software"] }
+rusqlite = { version = "0.32", features = ["bundled"] }
+serde_json = "1"
+libc = "0.2"
+tempfile = "3"
+serde = { version = "1", features = ["derive"] }
+serde_yaml = "0.9"
+tiny_http = "0.12"
+qrcode = { version = "0.14", default-features = false }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+evdev = "=0.13.2"
+
+[build-dependencies]
+slint-build = "=1.13.1"
+cc = "1"
+pkg-config = "0.3"

@@ -1,0 +1,46 @@
+name: Verificações
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  scripts:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update && sudo apt-get install -y zsh
+      - name: Verificar sintaxe dos scripts públicos
+        run: |
+          python3 -m compileall -q scripts
+          bash -n scripts/install-linux.sh scripts/check-linux.sh scripts/kiosk-session.sh scripts/audio-pch.sh scripts/demo.sh scripts/test-macos.sh
+          zsh -n scripts/prepare-br-library.command scripts/download-br-library.command scripts/prepare-br-mac-worker.command
+          python3 scripts/download_br_library.py --help
+          python3 scripts/prepare_br_library.py --help
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup update stable
+      - run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev libgl1-mesa-dev libmpv-dev xvfb
+      - run: cargo +stable test --locked --all-targets
+      - run: cargo +stable build --locked
+      - name: Verificar inicialização da janela
+        shell: bash
+        run: |
+          export XDG_DATA_HOME="$(mktemp -d)"
+          trap 'rm -rf "$XDG_DATA_HOME"' EXIT
+          code=0
+          timeout 8s xvfb-run -a env SLINT_BACKEND=winit-software target/debug/karaoke --windowed || code=$?
+          test "$code" = 124
+          test -s "$XDG_DATA_HOME/palco/cabinet.sqlite3"
+      - name: Verificar faixas do libmpv sem placa de som
+        shell: bash
+        run: |
+          sudo apt-get install -y ffmpeg
+          export XDG_DATA_HOME="$(mktemp -d)"
+          trap 'rm -rf "$XDG_DATA_HOME"' EXIT
+          scripts/demo.sh
+          cc -std=c11 -Wall -Wextra -Werror src/video.c scripts/test-player.c $(pkg-config --cflags --libs mpv) -o "$XDG_DATA_HOME/test-player"
+          "$XDG_DATA_HOME/test-player" "$XDG_DATA_HOME/palco/musicas/Palco - Teste.mp4" "$XDG_DATA_HOME/palco/musicas/Palco - Teste.instrumental.wav"

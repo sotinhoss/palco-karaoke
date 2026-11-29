@@ -1,0 +1,555 @@
+component ControlKey inherits Rectangle {
+    in property <string> label;
+    in property <bool> arcade;
+    in property <color> tint: #52e4d1;
+    width: root.arcade ? 34px : (root.label == "↵" || root.label == "Esc" ? 44px : 30px);
+    height: 34px;
+    border-radius: root.arcade ? 17px : 7px;
+    background: #070e18;
+    Rectangle {
+        y: 0px; width: parent.width; height: root.arcade ? parent.height : parent.height - 4px;
+        border-radius: root.arcade ? 16px : 6px;
+        background: root.arcade ? root.tint : #293d53;
+        border-width: 1px; border-color: root.arcade ? #ffffff60 : #7893aa;
+        Text { text: root.label; color: root.arcade ? #0b111b : #fff5df; font-size: root.label == "Esc" ? 12px : min(19px,root.height - 6px); font-weight: 800; horizontal-alignment: center; vertical-alignment: center; }
+    }
+}
+component ControlHint inherits HorizontalLayout {
+    in property <bool> available: true;
+    width: 144px;
+    in property <string> key;
+    in property <string> label;
+    in property <bool> arcade;
+    in property <color> tint: #52e4d1;
+    spacing: 7px;
+    Rectangle {
+        width: root.arcade ? 34px : (root.key == "↵" || root.key == "Esc" ? 44px : 30px);
+        ControlKey { y: (parent.height - self.height) / 2; label: root.key; arcade: root.arcade; tint: root.available ? root.tint : #526174; }
+    }
+    Text { text: root.label; min-width: 0px; wrap: word-wrap; color: root.available ? #dae6ef : #768697; font-size: root.width < 120px ? 12px : 14px; vertical-alignment: center; }
+}
+component ControlGuide inherits Rectangle {
+    in property <bool> arcade;
+    in property <bool> calibrating;
+    in property <bool> adjusting;
+    in property <bool> playing;
+    height: 70px;
+    border-radius: 14px;
+    background: #091321;
+    border-width: 1px; border-color: #ffffff18;
+    HorizontalLayout {
+        padding-left: 10px; padding-right: 10px; spacing: root.width < 800px ? 6px : 16px; alignment: space-between;
+        HorizontalLayout {
+            width: root.width < 800px ? 132px : 160px;
+            spacing: 9px;
+            if !root.arcade: Rectangle {
+                width: 34px;
+                Image { y: (parent.height - self.height) / 2; source: @image-url("assets/keyboard.svg"); width: 34px; height: 28px; }
+            }
+            VerticalLayout {
+                alignment: center; spacing: 3px;
+                HorizontalLayout {
+                    alignment: center;
+                    ControlKey { label: "↑"; height: 20px; width: 20px; arcade: root.arcade; }
+                }
+                if root.arcade: HorizontalLayout {
+                    spacing: 3px;
+                    ControlKey { label: "←"; height: 20px; width: 20px; arcade: true; }
+                    Rectangle { width: 20px; }
+                    ControlKey { label: "→"; height: 20px; width: 20px; arcade: true; }
+                }
+                if root.arcade: HorizontalLayout {
+                    alignment: center;
+                    ControlKey { label: "↓"; height: 20px; width: 20px; arcade: true; }
+                }
+                if !root.arcade: HorizontalLayout {
+                    spacing: 3px;
+                    for arrow in ["←", "↓", "→"]: ControlKey { label: arrow; height: 23px; width: 23px; }
+                }
+            }
+            Text { text: root.calibrating || root.adjusting ? "Selecionar\nAjustar" : (root.playing ? "Volume\nFrases" : "Navegar"); color: #dae6ef; font-size: 13px; vertical-alignment: center; }
+        }
+        ControlHint { width: root.width < 800px ? 88px : 144px; key: root.arcade ? "1" : "↵"; label: root.adjusting ? "Testar" : (root.calibrating ? "Continuar" : (root.playing ? "Pausar" : "Escolher")); arcade: root.arcade; }
+        ControlHint { width: root.width < 800px ? 88px : 144px; key: root.arcade ? "2" : "Esc"; label: root.calibrating ? "Pular" : (root.playing ? "Encerrar" : "Voltar"); arcade: root.arcade; tint: #ff927b; }
+        ControlHint { width: root.width < 800px ? 88px : 144px; available: !root.calibrating && !root.playing && !root.adjusting; key: root.arcade ? "3" : "S"; label: root.calibrating || root.playing || root.adjusting ? "—" : "Pesquisar"; arcade: root.arcade; tint: #ffd54a; }
+        ControlHint { width: root.width < 800px ? 88px : 144px; available: !root.calibrating && !root.adjusting; key: root.arcade ? "4" : "Q"; label: root.calibrating || root.adjusting ? "—" : (root.playing ? "Trocar áudio" : "Fila"); arcade: root.arcade; tint: #bda0ff; }
+    }
+}
+export struct MicMeter { label: string, level: float, gain: string, sensitivity: string }
+export struct PitchBar { left: float, span: float, full-span: float, lane: float }
+export struct PitchHit { left: float, span: float, lane: float, second: bool }
+export struct PitchMarker { lane: float, tail: float, alpha: float, second: bool }
+export struct SongTile { title: string, subtitle: string, duration: string, thumbnail: image, word-sync: bool, line-sync: bool }
+component PlayerHud inherits Rectangle {
+    in property <bool> first-mic;
+    in property <string> points;
+    in property <string> player;
+    in property <string> feedback;
+    in property <float> burst: 1;
+    width: 240px;
+    height: 150px;
+    Rectangle {
+        width: parent.width;
+        height: 92px;
+        border-radius: 14px;
+        background: #09101bf2;
+        border-width: 1px;
+        border-color: root.first-mic ? #ff961f80 : #b482ff80;
+        if root.first-mic: Image { x: 12px; y: 8px; width: 25px; height: 25px; source: @image-url("assets/mic-one.svg"); }
+        if !root.first-mic: Rectangle { x: 17px; y: 14px; width: 13px; height: 13px; border-radius: 7px; background: #b482ff; }
+        Text { x: 45px; y: 8px; width: parent.width - 57px; height: 25px; text: "MICROFONE " + root.player; color: root.first-mic ? #ffb45d : #c6a0ff; font-size: 14px; font-weight: 800; vertical-alignment: center; }
+        Text { x: 12px; y: 34px; width: parent.width - 24px; height: 50px; text: root.points; color: #ffffff; font-size: 40px; font-weight: 900; overflow: elide; vertical-alignment: center; }
+    }
+    if root.burst < 1 && root.feedback != "": Rectangle {
+        x: 12px;
+        y: 102px - root.burst * 6px;
+        width: 220px;
+        height: 45px;
+        opacity: min(1, (1 - root.burst) * 3);
+        Text {
+            text: (root.feedback == "OPS!" ? "×  " : "✦  ") + root.feedback;
+            color: root.feedback == "OPS!" ? #ff737a : #ffd54a;
+            font-size: 29px + 14px * max(0, 1 - root.burst * 5);
+            font-weight: 900;
+            stroke: #0b111b;
+            stroke-width: 2px;
+        }
+        if root.feedback != "OPS!": Text {
+            x: 165px + root.burst * 38px;
+            y: 6px - root.burst * 18px;
+            text: "✦";
+            color: #fcffba;
+            font-size: 19px;
+        }
+    }
+}
+
+component ResultCard inherits Rectangle {
+    in property <string> label;
+    in property <string> points;
+    in property <float> reveal;
+    in property <bool> featured;
+    in property <color> tint: #ffd54a;
+    min-width: 90px;
+    height: 138px;
+    Rectangle {
+        width: parent.width;
+        height: 108px;
+        y: (1 - root.reveal) * 26px;
+        opacity: root.reveal;
+        border-radius: 14px;
+        border-width: 1px;
+        border-color: root.featured ? root.tint : #3a5366;
+        background: root.featured ? #203247 : #162334;
+        VerticalLayout {
+            padding: 12px;
+            spacing: 5px;
+            Text { text: root.label; color: #dce9e5; font-size: 16px; horizontal-alignment: center; overflow: elide; }
+            Text { text: root.points; color: root.featured ? root.tint : white; font-size: min(44px, root.width / 6); font-weight: 900; horizontal-alignment: center; }
+        }
+    }
+}
+
+export component Cabinet inherits Window {
+    title: "Palco • Karaokê";
+    preferred-width: 1120px;
+    preferred-height: 700px;
+    background: #0b111b;
+    in property <string> heading;
+    in property <string> description;
+    in property <string> status;
+    in property <[string]> entries;
+    in property <[SongTile]> tiles;
+    in property <bool> catalog;
+    in property <bool> keyboard-grid;
+    in property <bool> artist-letters;
+    in property <float> badge-rotation;
+    in property <bool> home;
+    in property <string> queue-summary;
+    in property <bool> calibrating;
+    in property <[MicMeter]> mic-meters;
+    in property <int> selected;
+    in property <bool> keyboard-enabled: true;
+    in property <bool> physical-controls;
+    in property <bool> audio-screen;
+    in property <bool> results-screen;
+    in property <int> result-mode;
+    in property <int> result-winner;
+    in property <string> result-title;
+    in property <string> result-one-points;
+    in property <string> result-two-points;
+    in property <float> result-entrance;
+    in property <string> original-points;
+    in property <string> player-points;
+    in property <string> record-points;
+    in property <float> original-reveal;
+    in property <float> player-reveal;
+    in property <float> record-reveal;
+    in property <bool> playing;
+    in property <bool> has-lyrics;
+    in property <bool> has-pitch;
+    in property <[PitchBar]> pitch-bars;
+    in property <[PitchHit]> pitch-hits;
+    in property <bool> lyric-wait;
+    in property <float> lyric-pause-progress;
+    in property <[PitchMarker]> pitch-markers;
+    in property <image> video-frame;
+    in property <image> qr;
+    in property <bool> has-qr;
+    in property <string> done;
+    in property <float> lyric-entrance: 1;
+    in property <string> rest;
+    in property <string> next-line;
+    in property <string> score;
+    in property <string> score-two;
+    in property <string> song-title;
+    in property <string> song-subtitle;
+    in property <bool> multiplayer;
+    in property <string> feedback;
+    in property <string> feedback-two;
+    in property <float> burst: 1;
+    in property <float> burst-two: 1;
+    in property <string> elapsed;
+    in property <string> audio-label;
+    in property <float> progress;
+    in property <bool> search-screen;
+    callback search-key(string, int);
+    callback action(int, bool);
+    callback pick(int);
+    callback page(bool);
+    in property <int> visible-start;
+    in property <bool> has-previous;
+    in property <bool> has-next;
+    in property <bool> can-enqueue;
+    forward-focus: keys;
+    init => { keys.focus(); }
+    keys := FocusScope {
+        key-pressed(event) => {
+            if !root.keyboard-enabled { return reject; }
+            if event.text == Key.UpArrow { root.action(0, event.repeat); }
+            else if event.text == Key.DownArrow { root.action(1, event.repeat); }
+            else if event.text == Key.LeftArrow { root.action(2, event.repeat); }
+            else if event.text == Key.RightArrow { root.action(3, event.repeat); }
+            else if event.text == Key.Escape { root.action(5, event.repeat); }
+            else if root.search-screen && event.text == Key.Backspace { root.search-key("", 1); }
+            else if root.search-screen && event.text == Key.Return && !event.repeat { root.search-key("", 2); }
+            else if root.search-screen && !event.modifiers.control && !event.modifiers.meta && event.text != Key.Return { root.search-key(event.text, 0); }
+            else if event.text == Key.Return { root.action(4, event.repeat); }
+            else if event.text == "s" { root.action(6, event.repeat); }
+            else if event.text == "q" { root.action(7, event.repeat); }
+            else { return reject; }
+            return accept;
+        }
+    }
+    if !root.playing: Rectangle {
+        background: @linear-gradient(135deg, #203247 0%, #162334 58%, #0b111b 100%);
+        VerticalLayout {
+            padding: root.height < 600px ? 16px : max(24px, min(root.width, root.height) * 0.05);
+            spacing: root.audio-screen || root.height < 600px ? 8px : 12px;
+            if root.home: Rectangle {
+                height: 35px;
+                Text { text: "♪  P A L C O"; color: #ffd54a; font-size: 22px; font-weight: 900; vertical-alignment: center; height: parent.height; }
+                Rectangle { y: parent.height - 3px; width: parent.width; height: 3px; background: @linear-gradient(90deg, #ffd54a 0%, #ff785e 45%, #52e4d1 100%); }
+            }
+            if !root.home && !root.results-screen && root.heading != "": Text {
+                text: root.heading;
+                color: #fff5df;
+                font-size: 22px;
+                font-weight: 800;
+                overflow: elide;
+            }
+            if !root.home && root.description != "": Text {
+                text: root.description;
+                color: #b6c5ce;
+                font-size: 17px;
+                wrap: word-wrap;
+            }
+            if root.catalog: Rectangle {
+                min-height: 325px;
+                vertical-stretch: 1;
+                for tile[i] in root.tiles: Rectangle {
+                    TouchArea { mouse-cursor: pointer; clicked => { root.pick(root.visible-start + i); } }
+                    x: mod(i, 3) * parent.width / 3 + 6px;
+                    y: floor(i / 3) * parent.height / 2 + 6px;
+                    width: parent.width / 3 - 12px;
+                    height: parent.height / 2 - 12px;
+                    border-radius: 13px;
+                    border-width: i == root.selected ? 4px : 1px;
+                    border-color: i == root.selected ? #ffd54a : #3a5366;
+                    background: #162334;
+                    clip: true;
+                    Image { source: tile.thumbnail; x: 3px; y: 3px; width: parent.width - 6px; height: parent.height - 57px; image-fit: cover; }
+                    if tile.word-sync || tile.line-sync: Rectangle {
+                        x: 10px; y: 10px; width: 38px; height: 38px;
+                        border-radius: 19px;
+                        background: tile.word-sync ? #17120490 : #39352ef0;
+                        border-width: 1px; border-color: tile.word-sync ? #ffd54a80 : #cdb77540;
+                        Image {
+                            x: 7px; y: 7px; width: 24px; height: 24px;
+                            source: tile.word-sync ? @image-url("assets/mic-gold-gradient.svg") : @image-url("assets/mic-gold-flat.svg");
+                            rotation-angle: tile.word-sync ? root.badge-rotation * 1deg : 0deg;
+                        }
+                    }
+                    Rectangle { x: 3px; y: parent.height - 72px; width: parent.width - 6px; height: 69px; background: @linear-gradient(0deg, #0b111bf0 0%, #0b111b00 100%); }
+                    Text { x: 12px; y: tile.subtitle == "" && tile.duration == "" ? parent.height - 37px : parent.height - 49px; width: parent.width - 24px; text: tile.title; color: #fff5df; font-size: 20px; font-weight: 800; overflow: elide; }
+                    Text { x: 12px; y: parent.height - 25px; width: parent.width - 24px; text: tile.subtitle + (tile.duration == "" ? "" : "  ·  " + tile.duration); color: #b6c5ce; font-size: 15px; overflow: elide; }
+                }
+            }
+            if root.artist-letters: Rectangle {
+                min-height: min(320px,root.height*0.44); vertical-stretch: 1;
+                for letter[i] in root.entries: Rectangle {
+                    x: mod(i,7)*parent.width/7+4px; y: floor(i/7)*parent.height/4+4px;
+                    width: parent.width/7-8px; height: parent.height/4-8px;
+                    border-radius: 15px; background: i==root.selected ? #ffd54a : #203247;
+                    border-width: 2px; border-color: i==root.selected ? #fff5df : #3a5366;
+                    Text { text: letter; color: i==root.selected ? #0b111b : #fff5df; font-size: 34px; font-weight: 900; horizontal-alignment: center; vertical-alignment: center; }
+                }
+            }
+            if root.keyboard-grid: Rectangle {
+                min-height: 300px;
+                vertical-stretch: 1;
+                for label[i] in root.entries: Rectangle {
+                    TouchArea { mouse-cursor: pointer; clicked => { root.pick(root.visible-start + i); } }
+                    x: mod(i, 10) * parent.width / 10 + 3px;
+                    y: floor(i / 10) * parent.height / 5 + 4px;
+                    width: parent.width / 10 - 6px;
+                    height: parent.height / 5 - 8px;
+                    border-radius: 10px;
+                    border-width: i == root.selected ? 4px : 1px;
+                    border-color: i == root.selected ? #ffd54a : #3a5366;
+                    background: i == root.selected ? #203247 : #162334;
+                    Text { text: label; width: parent.width; height: parent.height; horizontal-alignment: center; vertical-alignment: center; font-size: min(24px, root.width / 43); color: #fff5df; font-weight: i == root.selected ? 800 : 500; }
+                }
+            }
+            if root.results-screen: VerticalLayout {
+                spacing: 12px;
+                Rectangle {
+                    height: 150px; border-radius: 24px;
+                    background: @linear-gradient(110deg, #302750 0%, #182e43 100%);
+                    for n in [0,1,2,3,4,5,6,7]: Text {
+                        x: (n + 0.5) * parent.width / 8; y: 12px + mod(n,3)*32px - root.result-entrance*10px;
+                        text: n < 4 ? "✦" : "♪"; color: n < 4 ? #ffd54a : #b482ff;
+                        font-size: 15px + mod(n,3)*5px; opacity: root.result-entrance*0.4;
+                    }
+                    Image { x: (parent.width - 58px)/2; y: 13px; width: 58px; height: 58px; source: @image-url("assets/trophy.svg"); opacity: root.result-entrance; }
+                    Text { y: 76px; width: parent.width; height: 44px; text: root.result-title; horizontal-alignment: center; vertical-alignment: center; font-size: min(34px,root.width/31); font-weight: 900; color: root.result-mode==1 && root.result-winner==2 ? #c6a0ff : #ffb45d; }
+                    Text { y: 121px; width: parent.width; text: root.result-mode==1 ? "BATALHA" : (root.result-mode==2 ? "DUETO" : "SOLO"); horizontal-alignment: center; color: #b6c5ce; font-size: 12px; font-weight: 800; }
+                }
+                HorizontalLayout {
+                    spacing: 14px;
+                    if root.result-mode!=0: ResultCard { label: root.result-winner==1 && root.result-mode==1 ? "MICROFONE 1 · VENCEU" : "MICROFONE 1"; points: root.result-one-points; reveal: root.result-entrance; featured: true; tint: #ff961f; }
+                    if root.result-mode!=0: ResultCard { label: root.result-winner==2 && root.result-mode==1 ? "MICROFONE 2 · VENCEU" : "MICROFONE 2"; points: root.result-two-points; reveal: root.result-entrance; featured: true; tint: #b482ff; }
+                    if root.result-mode==0: ResultCard { label: "SUA PONTUAÇÃO"; points: root.player-points; reveal: root.player-reveal; featured: true; tint: #ff961f; }
+                    if root.result-mode==0: ResultCard { label: "RECORDE"; points: root.record-points; reveal: root.record-reveal; }
+                }
+                Text { text: (root.result-mode==2 ? "Dueto: " + root.player-points + "   ·   " : "") + "Referência: " + root.original-points + (root.result-mode!=0 ? "   ·   Recorde: " + root.record-points : ""); color: #b6c5ce; font-size: 16px; horizontal-alignment: center; }
+                HorizontalLayout {
+                    spacing: 12px;
+                    for label[i] in root.entries: Rectangle {
+                        height: 58px; border-radius: 13px;
+                        background: root.selected==i ? #ffd54a : #203247;
+                        border-width: 1px; border-color: root.selected==i ? #fff5df : #3a5366;
+                        Text { text: (i==0 ? "▶  " : (i==1 ? "↻  " : "↩  ")) + label; color: root.selected==i ? #0b111b : #fff5df; font-size: 18px; font-weight: 800; horizontal-alignment: center; vertical-alignment: center; }
+                    }
+                }
+            }
+            if root.home: Rectangle {
+                min-height: 260px;
+                vertical-stretch: 1;
+                for label[i] in root.entries: Rectangle {
+                    TouchArea { mouse-cursor: pointer; clicked => { root.pick(root.visible-start + i); } }
+                    property <bool> focused: i == root.selected;
+                    x: i == 1 ? parent.width / 2 + 8px : i == 3 ? parent.width - 186px : 0px;
+                    y: i < 2 ? 0px : i == 2 ? parent.height - 122px : parent.height - 42px;
+                    width: i < 2 ? parent.width / 2 - 8px : i == 2 ? parent.width : 186px;
+                    height: i < 2 ? parent.height - 138px : i == 2 ? 68px : 36px;
+                    background: #080d15;
+                    border-radius: 16px;
+                    Rectangle {
+                        width: parent.width;
+                        height: parent.height - 5px;
+                        background: parent.focused ? #203247 : #162334;
+                        border-radius: 15px;
+                        border-width: parent.focused ? 4px : 1px;
+                        border-color: parent.focused ? #ffd54a : #3a5366;
+                        animate background { duration: 140ms; }
+                        Text {
+                            x: 16px; y: i < 2 ? 9px : 0px;
+                            height: i < 2 ? 42px : parent.height;
+                            text: i == 0 ? "◉" : i == 1 ? "⌕" : i == 2 ? "≡" : "⚙";
+                            color: i == 1 ? #ff785e : #52e4d1;
+                            font-size: i < 2 ? 36px : 22px;
+                            vertical-alignment: center;
+                        }
+                        Text {
+                            x: i < 2 ? 16px : 50px;
+                            y: i < 2 ? 53px : 0px;
+                            width: parent.width - self.x - 14px;
+                            height: i < 2 ? 43px : i == 2 ? 34px : parent.height;
+                            text: (i == root.selected ? "›  " : "") + label;
+                            color: i == root.selected ? #ffd54a : #fff5df;
+                            font-size: i < 2 ? min(33px, root.width / 30) : i == 2 ? 22px : 16px;
+                            font-weight: 900; vertical-alignment: center; overflow: elide;
+                        }
+                        if i == 2: Text {
+                            x: 50px; y: 33px; width: parent.width - 64px;
+                            text: root.queue-summary; color: #b6c5ce; font-size: 15px; overflow: elide;
+                        }
+                    }
+                }
+            }
+            for label[index] in (!root.home && !root.catalog && !root.keyboard-grid && !root.artist-letters && !root.results-screen ? root.entries : []): Rectangle {
+                    TouchArea { mouse-cursor: pointer; clicked => { root.pick(root.visible-start + index); } }
+                max-width: root.home ? 420px : max(0px, root.width - 72px);
+                min-height: root.audio-screen ? 38px : 50px;
+                max-height: root.audio-screen ? 44px : 68px;
+                border-radius: 12px;
+                border-width: 1px;
+                border-color: index == root.selected ? #ffd54a : #3a5366;
+                background: index == root.selected ? #203247 : #162334;
+                animate background { duration: 110ms; }
+                Text {
+                    x: 18px;
+                    width: parent.width - 36px;
+                    height: parent.height;
+                    vertical-alignment: center;
+                    text: (index == root.selected ? "✦   " : "     ") + label;
+                    color: #fff5df;
+                    font-size: 24px;
+                    overflow: elide;
+                }
+            }
+            if root.calibrating: VerticalLayout {
+                spacing: 18px;
+                for mic[i] in root.mic-meters: VerticalLayout {
+                    vertical-stretch: 0;
+                    spacing: 10px;
+                    HorizontalLayout {
+                        height: 34px;
+                        spacing: 10px;
+                        if i == 0: Image { source: @image-url("assets/mic-one.svg"); width: 32px; height: 32px; }
+                        Text { text: mic.label; color: white; font-size: 22px; vertical-alignment: center; }
+                    }
+                    HorizontalLayout {
+                        spacing: 10px;
+                        for value[j] in [mic.gain, mic.sensitivity]: Rectangle {
+                            height: 40px;
+                            border-radius: 8px;
+                            background: root.selected == i * 2 + j ? (i == 0 ? #ff961f : #b482ff) : #162334;
+                            Text { text: value; color: root.selected == i * 2 + j ? #0b111b : white; horizontal-alignment: center; vertical-alignment: center; font-size: 17px; }
+                        }
+                    }
+                    Rectangle {
+                        height: 14px; border-radius: 7px; background: #3a5366;
+                        Rectangle { x: 0px; height: parent.height; width: parent.width * mic.level; border-radius: 7px; background: i == 0 ? #ff961f : #b482ff; animate width { duration: 90ms; } }
+                    }
+                }
+            }
+            if root.has-qr: Image { source: root.qr; width: 155px; height: 155px; }
+            if !root.home && !root.catalog && !root.keyboard-grid && !root.artist-letters: Rectangle { vertical-stretch: 1; }
+            if root.status != "": Text { text: root.status; color: #ffd54a; font-size: 15px; wrap: word-wrap; }
+            ControlGuide { arcade: root.physical-controls; calibrating: root.calibrating; adjusting: root.audio-screen; }
+
+        }
+    }
+    if root.playing: Rectangle {
+        background: #0b111b;
+        Image { source: root.video-frame; width: parent.width; height: parent.height; image-fit: contain; }
+        PlayerHud { x: 28px; y: 23px; points: root.score; first-mic: true; player: "1"; feedback: root.feedback; burst: root.burst; }
+        if root.multiplayer: PlayerHud { x: parent.width - 268px; y: 23px; points: root.score-two; player: "2"; feedback: root.feedback-two; burst: root.burst-two; }
+        VerticalLayout {
+            padding: 28px;
+            spacing: 6px;
+            Rectangle { vertical-stretch: 1; }
+            if root.has-pitch: Rectangle {
+                height: 68px;
+                    background: #09101bd9;
+                border-radius: 10px;
+                clip: true;
+                for row in [0.25, 0.5, 0.75]: Rectangle {
+                    y: parent.height * row; width: parent.width; height: 1px; background: #ffffff28;
+                }
+                for bar in root.pitch-bars: Rectangle {
+                    x: parent.width * bar.left;
+                    y: parent.height * bar.lane - self.height / 2;
+                    width: max(2px,parent.width*bar.span);
+                    height: 14px;
+                    border-radius: 7px;
+                    background: #3a5366;
+                }
+                for hit in root.pitch-hits: Rectangle {
+                    x: parent.width*hit.left;
+                    y: parent.height*hit.lane - 7px + (root.multiplayer && hit.second ? 7px : 0px);
+                    width: max(1px,parent.width*hit.span);
+                    height: root.multiplayer ? 7px : 14px;
+                    border-radius: self.height/2;
+                    background: hit.second ? #b482ff : #ff961f;
+                }
+                Rectangle { x: parent.width * 0.25; height: parent.height; width: 2px; background: #ffffffb0; }
+                for marker in root.pitch-markers: Rectangle {
+                    property <color> voice-color: marker.second ? #b482ff : #ff961f;
+                    property <length> head: parent.width * 0.25 + (root.multiplayer ? (marker.second ? 9px : -9px) : 0px);
+                    x: 0px;
+                    y: 0px;
+                    width: parent.width;
+                    height: parent.height;
+                    opacity: max(0.35, marker.alpha);
+                    for segment in [0.08, 0.24, 0.40, 0.56, 0.72, 0.88]: Rectangle {
+                        x: parent.head - 5px - segment * 48px;
+                        y: parent.height * (marker.lane + (marker.tail - marker.lane) * segment) - self.height / 2;
+                        width: 11px;
+                        height: 2px + (1 - segment) * 5px;
+                        border-radius: self.height / 2;
+                        background: parent.voice-color;
+                        opacity: (1 - segment) * 0.9 * marker.alpha;
+                    }
+                    Rectangle {
+                        x: parent.head - 6px;
+                        y: parent.height * marker.lane - 6px;
+                        width: 12px;
+                        height: 12px;
+                        border-radius: 6px;
+                        border-width: 1px; border-color: #ffffffb0;
+                        background: parent.voice-color;
+                    }
+                }
+            }
+            Rectangle {
+                background: #09101be8;
+                border-radius: 14px;
+                height: root.has-lyrics ? 218px : 136px;
+                vertical-stretch: 0;
+                VerticalLayout {
+                    padding: 12px;
+                    spacing: 5px;
+                    if root.has-lyrics: Rectangle {
+                        height: 43px;
+                        clip: true;
+                        if root.lyric-wait: Rectangle {
+                            x: parent.width*0.25; y: 18px; width: parent.width*0.5; height: 7px;
+                            border-radius: 4px; background: #ffffff25;
+                            Rectangle { width: parent.width*root.lyric-pause-progress; height: parent.height; border-radius: 4px; background: @linear-gradient(90deg,#ff961f 0%,#ffd54a 100%); }
+                        }
+                        if !root.lyric-wait: HorizontalLayout {
+                            y: (1 - root.lyric-entrance) * 13px;
+                            height: parent.height;
+                            opacity: 0.18 + 0.82 * root.lyric-entrance;
+                            alignment: center;
+                            spacing: 0px;
+                            Text { text: root.done; color: #ffd54a; font-size: min(34px, root.width / 40); font-weight: 800; }
+                            Text { text: root.rest; color: white; font-size: min(34px, root.width / 40); font-weight: 800; }
+                        }
+                    }
+                    if root.has-lyrics: Text { text: root.next-line; height: 25px; overflow: elide; color: #c7bfd7; horizontal-alignment: center; font-size: 20px; }
+                    Text { height: 20px; text: root.elapsed + "   ·   " + root.audio-label; color: white; horizontal-alignment: center; font-size: 15px; }
+                    ControlGuide { arcade: root.physical-controls; playing: true; }
+                    Rectangle {
+                        height: 5px;
+                        background: #3a5366;
+                        Rectangle { x: 0px; width: parent.width * root.progress; height: parent.height; background: #52e4d1; }
+                    }
+                }
+            }
+        }
+    }
+}
