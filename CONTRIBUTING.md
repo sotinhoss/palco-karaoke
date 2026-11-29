@@ -23,8 +23,9 @@ por teclado/encoder funcional ao alterar controles de mouse.
 Para verificar scripts sem executar instalações ou downloads:
 
 ```sh
-bash -n scripts/install-linux.sh scripts/check-linux.sh scripts/kiosk-session.sh scripts/audio-pch.sh scripts/demo.sh scripts/test-macos.sh
+bash -n scripts/bootstrap-linux.sh scripts/install-linux.sh scripts/check-linux.sh scripts/kiosk-session.sh scripts/audio-pch.sh scripts/demo.sh scripts/test-macos.sh
 python3 -m compileall -q scripts
+python3 -m unittest discover -s scripts/tests -v
 ```
 
 A CI Linux compila, executa os testes e verifica a abertura da janela em Xvfb e

@@ -2,15 +2,64 @@
 
 Aplicativo nativo em Rust e Slint para reproduzir vídeos locais, cantar com letras sincronizadas e jogar em modo solo, batalha ou dueto. O aplicativo usa SQLite para persistir fila, recordes e mapeamento do encoder.
 
-Em Ubuntu 24.04, instale as dependências e o Rust estável via [rustup](https://rustup.rs/).
+## Instalação Linux em uma linha
+
+Em **Ubuntu 24.04+ ou Debian 13+**, abra um terminal como usuário normal e execute:
 
 ```sh
-sudo apt install build-essential pkg-config libxkbcommon-dev libwayland-dev libgl1-mesa-dev libmpv-dev ffmpeg curl network-manager
-cargo test --locked --all-targets
-scripts/install-linux.sh
+bash -o pipefail -c 'curl -fsSL https://raw.githubusercontent.com/sotinhoss/palco-karaoke/main/scripts/bootstrap-linux.sh | bash'
 ```
 
-Para pesquisa e downloads autorizados, instale [yt-dlp](https://github.com/yt-dlp/yt-dlp#installation) e disponibilize o executável no PATH. Para separação, instale [Spleeter](https://github.com/deezer/spleeter) em um ambiente Python compatível e disponibilize o comando `spleeter` no PATH. A primeira separação pode precisar baixar o modelo.
+É necessário ter `curl`, `sudo` configurado e internet. Se `curl` ainda não estiver
+instalado, execute `sudo apt-get update && sudo apt-get install -y curl` primeiro.
+O comando baixa e executa o instalador deste repositório; o arquivo precisa estar
+publicado na branch `main` para a URL funcionar.
+
+O instalador pede a senha de `sudo` para instalar os pacotes do sistema, instala
+Rust estável pelo [rustup](https://rust-lang.org/install), baixa o código e compila
+com `Cargo.lock`. Instala o aplicativo e os auxiliares em `~/.local/bin` e tenta
+preparar Spleeter/modelos e ferramentas de busca. A compilação e os modelos podem
+levar vários minutos e consumir alguns GiB; os downloads exigem internet.
+Falhas nos recursos opcionais são informadas e permitem usar mídia local com o
+áudio original. Para tentar esses recursos novamente: `~/.local/bin/palco-check`.
+
+Depois, em uma sessão gráfica:
+
+```sh
+~/.local/bin/karaoke --windowed
+```
+
+Remova `--windowed` para tela cheia. O instalador não inicia nem reinicia o app,
+não configura login automático e preserva a biblioteca e as configurações locais.
+Para atualizar, feche o Palco e repita o comando de instalação.
+
+Para instalar somente o aplicativo, sem baixar os recursos opcionais:
+
+```sh
+bash -o pipefail -c 'curl -fsSL https://raw.githubusercontent.com/sotinhoss/palco-karaoke/main/scripts/bootstrap-linux.sh | bash -s -- --skip-extras'
+```
+
+Para escolher uma tag ou commit, acrescente `--ref SUA_TAG_OU_COMMIT` depois de
+`bash -s --`. Essa opção escolhe a versão do código compilado; para fixar também o
+instalador, substitua `main` na URL pelo mesmo commit. No modo kiosk,
+`palco-session` tenta preparar os recursos opcionais na inicialização.
+
+## Instalação manual a partir do código
+
+Com uma cópia do repositório, Rust estável (mínimo 1.88) e as dependências:
+
+```sh
+sudo apt-get update
+sudo apt-get install -y build-essential pkg-config libxkbcommon-dev libwayland-dev libgl1-mesa-dev libmpv-dev ffmpeg curl ca-certificates network-manager alsa-utils pulseaudio-utils util-linux python3
+cargo test --locked --all-targets
+bash scripts/install-linux.sh
+```
+
+Para outros sistemas Linux, adapte os pacotes à distribuição. O instalador
+automático oferece suporte aos sistemas indicados acima; sua execução completa
+em uma máquina Linux limpa ainda precisa ser validada.
+
+## Uso e configuração
 
 Em uma sessão gráfica, execute `~/.local/bin/karaoke --windowed` e use setas, Enter, Esc, S e Q. Sem `--windowed`, abre em tela cheia. Use `scripts/demo.sh` para criar mídia de teste original. O vídeo tem um tom de 440 Hz e a faixa alternativa tem 220 Hz para testar a troca de áudio. Para importar mídia autorizada, copie os arquivos para `${XDG_DATA_HOME:-$HOME/.local/share}/palco/musicas` antes de abrir a biblioteca. Nomeie como `Artista - Música.ext` para a busca de letras. Um arquivo `.lyricsfile.yaml` ou `.lrc` com o mesmo nome base funciona offline.
 
@@ -34,7 +83,7 @@ export PALCO_MOBILE_PIN='SEU_PIN_MOBILE'
 
 Use seus próprios PINs. Configure dois dispositivos ALSA independentes para os modos de dois jogadores. Use monitoramento direto da interface de áudio para ouvir as vozes. O painel do celular é opcional e precisa do IP da interface local. Em Diagnóstico → Rede, leia o QR Code, busque na biblioteca local e consulte ou adicione à fila com o PIN. Para configurar Wi-Fi, selecione uma rede WPA pessoal e digite a senha pelo gabinete. A conta precisa da autorização local do NetworkManager.
 
-O cache de downloads é limpo na inicialização quando excede 20 GiB, com proteção para itens da fila. Altere o limite em bytes via `PALCO_CACHE_BYTES`. Feche o aplicativo antes de copiar a pasta de dados para backup. Para atualizar, reinstale com `scripts/install-linux.sh`. Para recuperar, reinstale o executável e recoloque a pasta de dados com o aplicativo fechado. Mensagens de falha de processos auxiliares são escritas no stderr da sessão.
+O cache de downloads é limpo na inicialização quando excede 20 GiB, com proteção para itens da fila. Altere o limite em bytes via `PALCO_CACHE_BYTES`. Feche o aplicativo antes de copiar a pasta de dados para backup. Para atualizar uma cópia local, reinstale com `scripts/install-linux.sh`. Para recuperar, reinstale o executável e recoloque a pasta de dados com o aplicativo fechado. Mensagens de falha de processos auxiliares são escritas no stderr da sessão.
 
 Consulte [o estado do projeto](docs/STATUS.md) para limitações e [o guia de contribuição](CONTRIBUTING.md) para desenvolvimento.
 

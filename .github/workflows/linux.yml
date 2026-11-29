@@ -14,8 +14,11 @@ jobs:
       - name: Verificar sintaxe dos scripts públicos
         run: |
           python3 -m compileall -q scripts
-          bash -n scripts/install-linux.sh scripts/check-linux.sh scripts/kiosk-session.sh scripts/audio-pch.sh scripts/demo.sh scripts/test-macos.sh
+          bash -n scripts/bootstrap-linux.sh scripts/install-linux.sh scripts/check-linux.sh scripts/kiosk-session.sh scripts/audio-pch.sh scripts/demo.sh scripts/test-macos.sh
           zsh -n scripts/prepare-br-library.command scripts/download-br-library.command scripts/prepare-br-mac-worker.command
+          python3 -m unittest discover -s scripts/tests -v
+          bash scripts/bootstrap-linux.sh --help
+          bash scripts/install-linux.sh --help
           python3 scripts/download_br_library.py --help
           python3 scripts/prepare_br_library.py --help
   test:
