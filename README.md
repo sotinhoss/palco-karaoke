@@ -50,7 +50,7 @@ Com uma cópia do repositório, Rust estável (mínimo 1.88) e as dependências:
 
 ```sh
 sudo apt-get update
-sudo apt-get install -y build-essential pkg-config libxkbcommon-dev libwayland-dev libgl1-mesa-dev libmpv-dev ffmpeg curl ca-certificates network-manager alsa-utils pulseaudio-utils util-linux python3
+sudo apt-get install -y build-essential pkg-config libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libgl1-mesa-dev libmpv-dev ffmpeg curl ca-certificates network-manager alsa-utils pulseaudio-utils util-linux python3
 cargo test --locked --all-targets
 bash scripts/install-linux.sh
 ```
