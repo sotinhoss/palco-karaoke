@@ -42,7 +42,7 @@ echo 'Instalando dependências do sistema (pode pedir sua senha sudo)…'
 sudo -v
 sudo apt-get update
 sudo apt-get install -y --no-install-recommends \
-    ca-certificates curl build-essential pkg-config libxkbcommon-dev \
+    ca-certificates curl build-essential pkg-config libxkbcommon-dev libxkbcommon-x11-0 \
     libwayland-dev libgl1-mesa-dev libmpv-dev ffmpeg network-manager \
     alsa-utils pulseaudio-utils util-linux python3 cage xwayland
 
